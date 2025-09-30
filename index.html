@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Checklist semanal — Brainwave Club</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#121a33; --ink:#e6ecff; --muted:#aab3d0; --brand:#7aa7ff; --ok:#76e0a6; --warn:#ffcf66; --danger:#ff7a7a;
+      --grid:#243055; --accent:#2b3a6d;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{margin:0;background:linear-gradient(180deg,#0b1020,#0b1128 70%);color:var(--ink);font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial}
+    h1,h2,h3{margin:0 0 .5rem}
+    a{color:var(--brand);text-decoration:none}
+    a:hover{text-decoration:underline}
+    .wrap{max-width:1100px;margin:32px auto;padding:0 16px}
+    .card{background:var(--card);border:1px solid var(--accent);border-radius:16px;box-shadow:0 6px 30px #0006;overflow:hidden}
+    .head{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--accent)}
+    .title{display:flex;flex-direction:column;gap:4px}
+    .title small{color:var(--muted)}
+    .controls{display:flex;flex-wrap:wrap;gap:8px}
+    button,.btn{background:#1b2547;border:1px solid #2b3a6d;color:var(--ink);padding:10px 12px;border-radius:10px;cursor:pointer}
+    button:hover{background:#223060}
+    .btn-alt{background:#1a2a2e;border-color:#2d3b3e}
+    .btn-danger{background:#39202a;border-color:#6b2c3c}
+    .btn-danger:hover{background:#4a2633}
+    .btn-ok{background:#163729;border-color:#1f5b40}
+    .info{display:flex;gap:16px;align-items:center;color:var(--muted)}
+    .info b{color:var(--ink)}
+
+    .grid-wrap{padding:0}
+    table{width:100%;border-collapse:separate;border-spacing:0}
+    thead th{position:sticky;top:0;background:#162049;border-bottom:1px solid var(--accent);z-index:2}
+    th,td{padding:10px 8px;border-right:1px solid var(--grid)}
+    th:first-child,td:first-child{border-left:1px solid var(--grid)}
+    tbody tr:nth-child(odd){background:#111936}
+    tbody tr:nth-child(even){background:#0f1630}
+    tbody td{border-bottom:1px solid var(--grid)}
+    th:first-child,td:first-child{position:sticky;left:0;z-index:1;background:inherit}
+    th:first-child{z-index:3}
+    th{font-weight:600;text-align:center}
+    td{text-align:center}
+    .row-label{font-weight:600;text-align:left}
+    .dash{color:#50619b}
+
+    .badge{display:inline-flex;align-items:center;gap:8px;background:#1b2547;border:1px solid var(--accent);border-radius:999px;padding:6px 10px}
+    .progress{height:8px;background:#1a2549;border-radius:999px;overflow:hidden}
+    .bar{height:100%;background:linear-gradient(90deg,#6ba3ff,#76e0a6);width:0%}
+
+    .foot{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--accent)}
+    .muted{color:var(--muted)}
+    input[type="date"]{background:#101835;color:var(--ink);border:1px solid var(--accent);border-radius:10px;padding:8px}
+    .week-chip{font-weight:700;color:#b9c8ff}
+
+    .small{font-size:12px}
+    .sr-only{position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden}
+
+    @media (max-width:800px){
+      .head{align-items:flex-start}
+      .controls{width:100%}
+      table{font-size:12px}
+      th,td{padding:8px 6px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="head">
+        <div class="title">
+          <h1>Checklist semanal — Brainwave Club</h1>
+          <small>Marca ✓ tus hábitos. Guarda automáticamente <em>Local Storage</em>.</small>
+          <div class="small">Sugerencia de semana actual: <span id="weekLabel" class="week-chip">—</span></div>
+        </div>
+        <div class="controls">
+          <button id="prevBtn" title="Semana anterior">← Anterior</button>
+          <button id="todayBtn" title="Ir a la semana de hoy">Hoy</button>
+          <button id="nextBtn" title="Semana siguiente">Siguiente →</button>
+          <input id="datePicker" type="date" aria-label="Elegir fecha para seleccionar semana" />
+          <button id="resetBtn" class="btn-danger" title="Limpiar esta semana">Limpiar semana</button>
+        </div>
+      </div>
+
+      <div class="grid-wrap">
+        <table id="checkTable" aria-label="Tabla de checklist semanal">
+          <thead>
+            <tr>
+              <th class="row-label">Bloque / Hábito</th>
+              <th title="Lunes">L</th>
+              <th title="Martes">M</th>
+              <th title="Miércoles">X</th>
+              <th title="Jueves">J</th>
+              <th title="Viernes">V</th>
+              <th title="Sábado">S</th>
+              <th title="Domingo">D</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="foot">
+        <div class="info">
+          <span class="badge">Total semana: <b id="doneTotal">0</b>/<span id="totalCells">0</span></span>
+          <div class="progress" style="width:220px"><div id="bar" class="bar"></div></div>
+          <span id="pct">0%</span>
+        </div>
+        <div class="controls">
+          <button id="exportBtn" class="btn">Exportar semana (.json)</button>
+          <label class="btn btn-alt" for="importFile">Importar semana (.json)</label>
+          <input id="importFile" type="file" accept="application/json" class="sr-only" />
+        </div>
+      </div>
+    </div>
+
+    <p class="muted small" style="margin-top:10px">Sugerencias de pista (opcional):<br/>
+      • <b>ALFA (10–12 Hz)</b> para foco relajado (ejercicio ligero, programación, inglés). • <b>THETA (7.83 Hz)</b> para lectura introspectiva/meditación. • <b>DELTA (≤1 Hz o 2–3 Hz)</b> para sueño/siesta. • <b>GAMMA (40 Hz)</b> en ráfagas de 10–15 min para activar foco (evitar de noche).
+    </p>
+  </div>
+
+  <template id="rowTpl">
+    <tr>
+      <td class="row-label"></td>
+      <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+    </tr>
+  </template>
+
+  <script>
+    // ==== Utilidades de semana (ISO-8601) ====
+    function toUTCDateOnly(d){ return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); }
+    function isoWeekNumber(date){
+      const d = toUTCDateOnly(date);
+      const day = (d.getUTCDay() + 6) % 7; // Lunes=0
+      d.setUTCDate(d.getUTCDate() - day + 3); // Jueves de esta semana
+      const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+      const firstDay = (firstThursday.getUTCDay() + 6) % 7; // 0..6
+      firstThursday.setUTCDate(firstThursday.getUTCDate() - firstDay + 3);
+      const diff = d - firstThursday;
+      return 1 + Math.round(diff / (7 * 24 * 3600 * 1000));
+    }
+    function startOfISOWeek(date){ const d=new Date(date); const day=(d.getDay()+6)%7; d.setDate(d.getDate()-day); d.setHours(0,0,0,0); return d; }
+    function endOfISOWeek(date){ const m=startOfISOWeek(date); const s=new Date(m); s.setDate(m.getDate()+6); s.setHours(23,59,59,999); return s; }
+    function pad2(n){ return n<10? '0'+n : ''+n; }
+    function isoKey(date){ const y=weekYear(date); const w=isoWeekNumber(date); return `${y}-W${pad2(w)}`; }
+    function weekYear(date){
+      // Week-based year (puede diferir del año calendario en frontera)
+      const d = toUTCDateOnly(date);
+      d.setUTCDate(d.getUTCDate() + 4 - ((d.getUTCDay()+6)%7));
+      return d.getUTCFullYear();
+    }
+    function formatRangeEs(monday, sunday){
+      const fmtNoYear = new Intl.DateTimeFormat('es-MX',{weekday:'long', day:'numeric', month:'long'});
+      const fmtWithYear = new Intl.DateTimeFormat('es-MX',{weekday:'long', day:'numeric', month:'long', year:'numeric'});
+      const left = fmtNoYear.format(monday).toLowerCase();
+      const right = (monday.getFullYear()===sunday.getFullYear()) ? fmtWithYear.format(sunday).toLowerCase() :
+                    fmtWithYear.format(monday).toLowerCase()+" – "+fmtWithYear.format(sunday).toLowerCase();
+      return `${left} – ${right}`;
+    }
+
+    // ==== Modelo ====
+    const ROWS = [
+      { id:'ejercicio', label:'Mañana: Ejercicio (20 min)' },
+      { id:'meditacion', label:'Mañana: Meditación / Rosario (20 min)' },
+      { id:'bloqueA', label:'Bloque A — Programación (≈3 h)' },
+      { id:'bloqueB', label:'Bloque B — Programación (≈3 h)' },
+      { id:'siesta', label:'Siesta (20–30 min)' },
+      { id:'bloqueC', label:'Bloque C — Cursos / Inglés / Proyecto (1–2 h)' },
+      { id:'lectura', label:'Lectura (20–60 min)' },
+      { id:'desacelerar', label:'Desacelerar / Sueño (10–20 min)' },
+      { id:'ingles', label:'Inglés (20 min en el día)' },
+      { id:'pastoral', label:'Pastoral (Martes/Miércoles 18–20 h)', mask:[false,true,true,false,false,false,false] }
+    ];
+
+    const tbody = document.getElementById('tbody');
+    const rowTpl = document.getElementById('rowTpl');
+    const weekLabel = document.getElementById('weekLabel');
+    const datePicker = document.getElementById('datePicker');
+    const doneEl = document.getElementById('doneTotal');
+    const totalCellsEl = document.getElementById('totalCells');
+    const barEl = document.getElementById('bar');
+    const pctEl = document.getElementById('pct');
+
+    let currentDate = new Date();
+
+    function buildDefaultState(){
+      const state = {}; ROWS.forEach(r=>{ state[r.id] = [false,false,false,false,false,false,false]; });
+      return state;
+    }
+
+    function loadWeek(date){
+      const key = 'bwclub_week_'+isoKey(date);
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : buildDefaultState();
+    }
+    function saveWeek(date, state){
+      const key = 'bwclub_week_'+isoKey(date);
+      localStorage.setItem(key, JSON.stringify({ ...state, _meta:{ updatedAt: Date.now(), version:1 } }));
+    }
+
+    function updateHeader(date){
+      const w = isoWeekNumber(date); const y = weekYear(date);
+      const mon = startOfISOWeek(date); const sun = endOfISOWeek(date);
+      weekLabel.textContent = `Semana ${w} (${formatRangeEs(mon, sun)})`;
+      datePicker.value = `${date.getFullYear()}-${pad2(date.getMonth()+1)}-${pad2(date.getDate())}`;
+    }
+
+    function dayTitle(i){
+      return ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'][i];
+    }
+
+    function render(date){
+      updateHeader(date);
+      const state = loadWeek(date);
+      tbody.innerHTML = '';
+      let totalCells=0, done=0;
+
+      ROWS.forEach(row=>{
+        const tr = rowTpl.content.firstElementChild.cloneNode(true);
+        tr.querySelector('.row-label').textContent = row.label;
+        const mask = row.mask || [true,true,true,true,true,true,true];
+        mask.forEach((active, i)=>{
+          const cell = tr.children[i+1];
+          if(!active){ cell.innerHTML = '<span class="dash">—</span>'; return; }
+          const id = `${row.id}_${i}`;
+          const checked = !!state[row.id][i];
+          totalCells++;
+          if(checked) done++;
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.id = id; cb.checked = checked; cb.dataset.row = row.id; cb.dataset.day = i;
+          cb.addEventListener('change', e=>{
+            const st = loadWeek(currentDate);
+            st[row.id][i] = !!e.target.checked;
+            saveWeek(currentDate, st);
+            updateProgress(st);
+          });
+          const label = document.createElement('label');
+          label.setAttribute('for', id);
+          label.title = row.label + ' — ' + dayTitle(i);
+          cell.appendChild(cb); cell.appendChild(label);
+        });
+        tbody.appendChild(tr);
+      });
+      totalCellsEl.textContent = totalCells;
+      doneEl.textContent = done;
+      const pct = totalCells? Math.round(done*100/totalCells) : 0;
+      barEl.style.width = pct+'%';
+      pctEl.textContent = pct+'%';
+    }
+
+    function updateProgress(state){
+      let total=0, done=0;
+      ROWS.forEach(r=>{
+        const mask = r.mask || [true,true,true,true,true,true,true];
+        mask.forEach((active,i)=>{ if(active){ total++; if(state[r.id][i]) done++; } });
+      });
+      totalCellsEl.textContent = total;
+      doneEl.textContent = done;
+      const pct = total? Math.round(done*100/total) : 0;
+      barEl.style.width = pct+'%';
+      pctEl.textContent = pct+'%';
+    }
+
+    // ==== Navegación ====
+    function gotoWeekBy(date){ currentDate = new Date(date); render(currentDate); }
+    function shiftWeek(delta){ const d=new Date(startOfISOWeek(currentDate)); d.setDate(d.getDate()+delta*7); gotoWeekBy(d); }
+
+    // ==== Exportar / Importar ====
+    function exportWeek(){
+      const key = 'bwclub_week_'+isoKey(currentDate);
+      const data = localStorage.getItem(key) || JSON.stringify(buildDefaultState());
+      const blob = new Blob([data], {type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = key + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=> URL.revokeObjectURL(a.href), 1000);
+    }
+    function importWeek(file){
+      const reader = new FileReader();
+      reader.onload = e=>{
+        try{
+          const obj = JSON.parse(e.target.result);
+          const st = buildDefaultState();
+          // Sanea: solo las filas conocidas
+          ROWS.forEach(r=>{ if(Array.isArray(obj[r.id])) st[r.id] = obj[r.id].slice(0,7).map(Boolean); });
+          saveWeek(currentDate, st);
+          render(currentDate);
+          alert('Semana importada y guardada.');
+        }catch(err){ alert('Archivo inválido.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    // ==== Limpieza ====
+    function resetWeek(){ saveWeek(currentDate, buildDefaultState()); render(currentDate); }
+
+    // ==== Listeners ====
+    document.getElementById('prevBtn').addEventListener('click', ()=> shiftWeek(-1));
+    document.getElementById('nextBtn').addEventListener('click', ()=> shiftWeek(1));
+    document.getElementById('todayBtn').addEventListener('click', ()=> gotoWeekBy(new Date()));
+    document.getElementById('resetBtn').addEventListener('click', resetWeek);
+    document.getElementById('exportBtn').addEventListener('click', exportWeek);
+    document.getElementById('importFile').addEventListener('change', e=>{ if(e.target.files[0]) importWeek(e.target.files[0]); e.target.value=''; });
+    datePicker.addEventListener('change', e=>{ if(e.target.value){ const [y,m,d]=e.target.value.split('-').map(Number); gotoWeekBy(new Date(y, m-1, d)); } });
+
+    // ==== Init ====
+    // Selecciona la semana de hoy por defecto
+    gotoWeekBy(new Date());
+  </script>
+</body>
+</html>
